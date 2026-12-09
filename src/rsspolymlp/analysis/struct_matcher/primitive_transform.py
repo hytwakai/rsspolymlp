@@ -257,7 +257,7 @@ def _get_transformation_matrix(
     # Check whether index * translations is close to integer vectors.
     residual = np.abs(index * translations - integer_translations)
     if np.any(residual > integer_tol * index):
-        raise ValueError(
+        raise TranslationError(
             "Translations are not consistent with denominator index. "
             f"Maximum residual in index*t: {residual.max():.3e}."
         )
