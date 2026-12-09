@@ -55,7 +55,7 @@ class PositionRepReducer:
         self.normalize_axis = normalize_axis
         if self.normalize_axis:
             volume = abs(np.linalg.det(self.axis))
-            self.axis = self.axis / ((volume / len(self.elements)) ** (1 / 3))
+            self.axis = self.axis / ((volume / (len(self.elements) * 10)) ** (1 / 3))
         self.transformation_matrices = transformation_matrices
         self.verbose = verbose
         self.axis_abc = None
