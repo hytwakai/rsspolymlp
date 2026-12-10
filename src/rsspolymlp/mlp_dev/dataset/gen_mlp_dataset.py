@@ -4,7 +4,7 @@ import numpy as np
 
 from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.strgen import StructureGenerator
-from pypolymlp.utils.structure_utils import supercell_diagonal
+from pypolymlp.utils.supercell_utils import get_supercell
 from pypolymlp.utils.vasp_utils import write_poscar_file
 from rsspolymlp.common.interface_vasp import Poscar
 from rsspolymlp.common.property import PropUtil
@@ -37,13 +37,13 @@ def make_supercell(
             break
         size = size_trial
     strgen._size = size
-    strgen._supercell = supercell_diagonal(strgen._unitcell, strgen._size)
+    strgen._supercell = get_supercell(strgen._unitcell, strgen._size)
     strgen._supercell.axis_inv = np.linalg.inv(strgen._supercell.axis)
 
     if np.array(strgen._size).tolist() == [1, 1, 1]:
         if total_n_atoms * 8 <= natom_ub:
             strgen._size = np.array([2, 2, 2])
-            strgen._supercell = supercell_diagonal(strgen._unitcell, strgen._size)
+            strgen._supercell = get_supercell(strgen._unitcell, strgen._size)
             strgen._supercell.axis_inv = np.linalg.inv(strgen._supercell.axis)
 
     return strgen

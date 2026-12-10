@@ -37,7 +37,6 @@ def test_rss_mlp(tmp_path, pressure):
         pressure=pressure,
         n_opt_str=100,
         gtol=1e-4,
-        c_maxiter=0,
         not_stop_rss=True,
     )
     rss_uniq_struct(num_process=1)
@@ -121,7 +120,6 @@ def test_rss_summarize(tmp_path, pressure):
             pressure=pressure,
             n_opt_str=100,
             gtol=1e-4,
-            c_maxiter=0,
             not_stop_rss=True,
         )
         rss_uniq_struct(num_process=1)

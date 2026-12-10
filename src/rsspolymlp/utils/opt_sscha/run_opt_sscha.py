@@ -6,7 +6,8 @@ from typing import Optional
 
 import numpy as np
 
-from pypolymlp.api.pypolymlp_sscha import PypolymlpSSCHA
+from pypolymlp.api.api_calculator import PypolymlpCalcProperties
+from pypolymlp.api.pypolymlp_calc import PypolymlpCalc
 from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.interface_vasp import Poscar
 from pypolymlp.utils.spglib_utils import SymCell
@@ -275,23 +276,25 @@ def run_opt_sscha(
 
     shutil.copy(poscar, "./POSCAR_eqm.refine")
     print("------ Final sscha calculation ------", flush=True)
-    sscha = PypolymlpSSCHA(verbose=True)
-    sscha._unitcell = cell
-    sscha._supercell_matrix = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
-    sscha.set_polymlp(_pot)
-
-    sscha = sscha.run(
+    polymlp = PypolymlpCalcProperties(verbose=True)
+    polymlp.set_polymlp(pot=_pot)
+    prop = polymlp.set_sscha_calculator(
+        unitcell=cell,
+        supercell_matrix=np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
         temp=temperature,
         n_samples_init=n_samples,
-        n_samples_final=n_samples * 2,
-        tol=tol,
-        mesh=mesh,
+        n_samples_final=n_samples,
         max_iter=max_iter,
+        tol=tol,
         mixing=mixing,
+        mesh=mesh,
         init_fc_algorithm="file",
         init_fc_file=fc2file,
-        precondition=False,
     )
+    calc = PypolymlpCalc(properties=prop, verbose=True)
+
+    free_energy, _, _ = calc.eval(cell)
+
     for name in ["fc2.hdf5", "sscha_results.yaml", "total_dos.dat"]:
         shutil.copy(os.path.join(sscha_dir, name), "./")
     with open("optimization_status.dat", "a") as f:

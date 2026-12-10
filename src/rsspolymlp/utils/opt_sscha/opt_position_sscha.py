@@ -5,7 +5,8 @@ from typing import Optional
 
 import numpy as np
 
-from pypolymlp.api.pypolymlp_sscha import PypolymlpSSCHA
+from pypolymlp.api.api_calculator import PypolymlpCalcProperties
+from pypolymlp.api.pypolymlp_calc import PypolymlpCalc
 from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.utils.structure_utils import refine_positions
 from pypolymlp.utils.symfc_utils import construct_basis_fractional_coordinates
@@ -26,31 +27,32 @@ def fc2_optimization(
     n_samples: Optional[int] = None,
     verbose: bool = True,
 ):
-    sscha = PypolymlpSSCHA(verbose=verbose)
-    sscha._unitcell = cell
-    sscha._supercell_matrix = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
-    sscha.set_polymlp(pot)
-
+    polymlp = PypolymlpCalcProperties(verbose=True)
+    polymlp.set_polymlp(pot=pot)
     if fc2file is None:
         _init_fc_algorithm = init_fc_algorithm
     else:
         _init_fc_algorithm = "file"
 
     while True:
-        sscha = sscha.run(
+        prop = polymlp.set_sscha_calculator(
+            unitcell=cell,
+            supercell_matrix=np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]),
             temp=temperature,
             n_samples_init=n_samples,
             n_samples_final=n_samples,
-            tol=tol,
-            mesh=mesh,
             max_iter=max_iter,
+            tol=tol,
             mixing=mixing,
+            mesh=mesh,
             init_fc_algorithm=_init_fc_algorithm,
             init_fc_file=fc2file,
-            precondition=False,
         )
-        n_samples = sscha.sscha_params.n_samples_init
-        converge_sscha = sscha.logs[-1].converge
+        calc = PypolymlpCalc(properties=prop, verbose=True)
+
+        free_energy, _, _ = calc.eval(cell)
+        n_samples = prop._sscha_params.n_samples_init
+        converge_sscha = calc._prop.logs[-1].converge
 
         if converge_sscha is True:
             print("<< Convergence of FCs is achieved >>", flush=True)

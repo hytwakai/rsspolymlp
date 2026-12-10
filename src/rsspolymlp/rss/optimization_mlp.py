@@ -5,12 +5,12 @@ from contextlib import redirect_stdout
 
 import numpy as np
 
-from pypolymlp.calculator.opt_geometry import GeometryOptimization
 from pypolymlp.calculator.properties import Properties
 from pypolymlp.core.units import EVtoGPa
 from rsspolymlp.common.interface_pypolymlp import gen_polymlp_structure
 from rsspolymlp.common.interface_spglib import SymCell
 from rsspolymlp.common.interface_vasp import Poscar
+from rsspolymlp.common.opt_geometry import GeometryOptimization
 
 
 class OptimizationMLP:
@@ -20,9 +20,7 @@ class OptimizationMLP:
         pot="polymlp.yaml",
         pressure=0.0,
         with_symmetry=False,
-        solver_method="CG",
         gtol=1e-6,
-        c_maxiter=100,
         n_opt_str=1000,
         not_stop_rss=False,
     ):
@@ -30,9 +28,8 @@ class OptimizationMLP:
         self.properties = Properties(pot=self.pot)
         self.pressure = pressure
         self.with_symmetry = with_symmetry
-        self.solver_method = solver_method
+
         self.gtol = gtol
-        self.c_maxiter = c_maxiter
         self.n_opt_str = n_opt_str
         self.not_stop_rss = not_stop_rss
         self._stop_rss = False
@@ -56,13 +53,10 @@ class OptimizationMLP:
         self.poscar_name = poscar_path.split("/")[-1]
         self.opt_poscar = f"opt_struct/{self.poscar_name}"
         output_file = f"log/{self.poscar_name}.log"
-        solver_method = self.solver_method
 
         with open(output_file, "w") as f, redirect_stdout(f):
             self.time_initial = time.time()
             max_iteration = 30
-            c1_set = [None, 0.9, 0.99]
-            c2_set = [None, 0.99, 0.999]
 
             if isinstance(self.pot, list):
                 print("Selected potential:", self.pot, flush=True)
@@ -94,10 +88,7 @@ class OptimizationMLP:
                     break
 
                 print("Trial", iteration, flush=True)
-                print("  Using", solver_method, "method", flush=True)
-                self.minobj, judge = self.minimize(
-                    unitcell, iteration, solver_method, c1_set, c2_set
-                )
+                self.minobj, judge = self.minimize(unitcell)
 
                 if not judge:
                     print(
@@ -132,8 +123,6 @@ class OptimizationMLP:
                 )
                 if abs(enthalpy_diff) < 1e-8:
                     break
-                elif abs(enthalpy_diff) < 1e-2:
-                    solver_method = "BFGS"
 
                 enthalpy_previous = self.minobj.energy / len(unitcell.elements)
                 unitcell = Poscar(self.opt_poscar).structure
@@ -160,7 +149,7 @@ class OptimizationMLP:
                 with open("rss_result/success.dat", "a") as f:
                     print(self.poscar_name, file=f, flush=True)
 
-    def minimize(self, unitcell, iteration, solver_method, c1_set, c2_set):
+    def minimize(self, unitcell):
         """Run geometry optimization with different parameters until successful."""
         minobj = GeometryOptimization(
             unitcell,
@@ -174,36 +163,17 @@ class OptimizationMLP:
         )
 
         maxiter = 300
-        for c_count in range(3):
-            if self.c_maxiter > 0 and (
-                iteration == 0 and c_count <= 1 or iteration == 1 and c_count == 0
-            ):
-                maxiter = self.c_maxiter
-                continue
-
-            try:
-                minobj.run(
-                    gtol=self.gtol,
-                    method=solver_method,
-                    maxiter=maxiter,
-                    c1=c1_set[c_count],
-                    c2=c2_set[c_count],
-                )
-                energy_per_atom = minobj._energy / len(minobj.structure.elements)
-                if energy_per_atom < -50:
-                    return minobj, False
-                return minobj, True
-
-            except RuntimeError:
-                if c_count == 2:
-                    return minobj, False
-                print(
-                    "Change [c1, c2] to",
-                    c1_set[c_count + 1],
-                    c2_set[c_count + 1],
-                    flush=True,
-                )
-                maxiter = self.c_maxiter
+        try:
+            minobj.run(
+                gtol=self.gtol,
+                maxiter=maxiter,
+            )
+            energy_per_atom = minobj._energy / len(minobj.structure.elements)
+            if energy_per_atom < -50:
+                return minobj, False
+            return minobj, True
+        except RuntimeError:
+            return minobj, False
 
     def write_refine_structure(self, poscar_path):
         """Refine the crystal structure with increasing symmetry precision."""

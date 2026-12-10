@@ -232,17 +232,13 @@ def geometry_opt(
     pot="polymlp.yaml",
     pressure=0.0,
     with_symmetry=False,
-    solver_method="CG",
     gtol=1e-6,
-    c_maxiter=100,
 ):
     rssobj = OptimizationMLP(
         pot=pot,
         pressure=pressure,
         with_symmetry=with_symmetry,
-        solver_method=solver_method,
         gtol=gtol,
-        c_maxiter=c_maxiter,
         n_opt_str=10**6,
         not_stop_rss=True,
     )
