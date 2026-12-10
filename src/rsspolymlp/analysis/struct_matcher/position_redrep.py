@@ -18,7 +18,6 @@ class PositionRepReducer:
         spg_number: int = 1,
         tol_sm: float = 1e-2,
         tol: float = 1e-4,
-        normalize_axis: bool = False,
         transformation_matrices: Optional[np.ndarray] = None,
         verbose: bool = False,
     ):
@@ -41,9 +40,6 @@ class PositionRepReducer:
         tol : float
             Tolerances used for structural matching along the three lattice
             directions.
-        normalize_axis : bool, default=False
-            If True, scale the lattice vectors so that the unit-cell volume
-            per atom is equal to one.
         """
 
         self.axis = np.asarray(axis, dtype=float)
@@ -52,10 +48,6 @@ class PositionRepReducer:
         self.spg_number = spg_number
         self.tol_sm = tol_sm
         self.tol = tol
-        self.normalize_axis = normalize_axis
-        if self.normalize_axis:
-            volume = abs(np.linalg.det(self.axis))
-            self.axis = self.axis / ((volume / (len(self.elements) * 10)) ** (1 / 3))
         self.transformation_matrices = transformation_matrices
         self.verbose = verbose
         self.axis_abc = None
@@ -362,7 +354,6 @@ def get_all_position_representations(
     tol_sm: float = 1e-2,
     spg_number: int = 1,
     transformation_matrices: Optional[np.ndarray] = None,
-    normalize_axis: bool = False,
 ):
     positions = np.asarray(positions, dtype=float)
     elements = np.asarray(elements, dtype=float)
@@ -381,9 +372,6 @@ def get_all_position_representations(
     sorted_positions = positions[sort_idx]
     sorted_elements = elements[sort_idx]
 
-    if normalize_axis:
-        volume = abs(np.linalg.det(axis))
-        axis = axis / ((volume / len(positions)) ** (1 / 3))
     a, b, c = np.array(axis)
     norm_a = np.linalg.norm(a)
     norm_b = np.linalg.norm(b)

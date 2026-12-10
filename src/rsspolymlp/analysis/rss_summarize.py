@@ -205,11 +205,11 @@ class RSSResultSummarizer:
         for comp_tag, res_paths in json_paths_c.items():
             print(f"Composition {comp_tag}: summarizing...")
             if not self.parse_vasp:
-                axis_tol = 0.03
-                pos_tol = 0.03
-            else:
                 axis_tol = 0.1
                 pos_tol = 0.1
+            else:
+                axis_tol = 0.3
+                pos_tol = 0.3
 
             time_start = time()
             for res_path in res_paths:
@@ -656,7 +656,7 @@ def log_all_unique_structures(
                     f"      positions: {positions.tolist()}",
                     file=f,
                 )
-                print(f"      elements: {elements}", file=f)
+                print(f"      elements: {elements.tolist()}", file=f)
                 print(f"      space_group: {_str.spg_list}", file=f)
 
                 info = [
@@ -668,9 +668,9 @@ def log_all_unique_structures(
 
                 _res = {}
                 _res["struct_path"] = _str.struct_path
-                _res["axis"] = axis
-                _res["positions"] = positions
-                _res["elements"] = elements
+                _res["axis"] = axis.tolist()
+                _res["positions"] = positions.tolist()
+                _res["elements"] = elements.tolist()
                 _res["energy"] = e
                 _res["pressure"] = None
                 _res["spg_list"] = _str.spg_list

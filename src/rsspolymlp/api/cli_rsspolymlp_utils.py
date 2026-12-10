@@ -142,6 +142,7 @@ def run():
             axis_tol=args.axis_tol,
             pos_tol=args.pos_tol,
             assign_method=args.assign_method,
+            tol_sm=args.tol_sm,
             tol_redpos=args.tol_redpos,
             normalize_axis=args.normalize_axis,
             verbose=not args.not_verbose,

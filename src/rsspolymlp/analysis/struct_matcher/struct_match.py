@@ -200,6 +200,7 @@ def struct_match_allrep(
         print("--- Matching start ------")
     iter_match = 0
     t_match = 0
+    max_diff = None
 
     pos1_array = np.array([positions1[0]])
     pos2_array = np.array(positions2)

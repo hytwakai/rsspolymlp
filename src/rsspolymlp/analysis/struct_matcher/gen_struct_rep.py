@@ -130,6 +130,10 @@ class StructRepGenerator:
         iter_refine = 0
         time_refine = 0
 
+        if self.normalize_axis:
+            volume = abs(np.linalg.det(axis))
+            axis = axis / ((volume / (len(elements) * 10)) ** (1 / 3))
+
         t_start = time.time()
         primitive_tol = self.tol_sm
         for _iter in range(11):
@@ -193,7 +197,6 @@ class StructRepGenerator:
                 axis,
                 positions,
                 elements,
-                normalize_axis=self.normalize_axis,
                 transformation_matrices=transformation_matrices,
                 verbose=self.verbose,
             )
