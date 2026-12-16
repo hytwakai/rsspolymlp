@@ -1,0 +1,1 @@
+python /Users/wakai/code/rsspolymlp/src/rsspolymlp/utils/opt_sscha/run_opt_sscha.py --poscar POSCAR --supercell 1 2 2 --pot ./polymlp* --temperature 300 --pressure 35 --tol_go 0.1
