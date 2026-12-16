@@ -4,17 +4,29 @@ Copyright (c) 2026, pypolymlp, Atsuto Seko
 Copyright (c) 2026, rsspolymlp, Hayato Wakai
 """
 
-import time
 from typing import Optional
 
 import numpy as np
 
 from pypolymlp.calculator.properties import Properties
+from pypolymlp.calculator.utils.opt_geometry_utils import BasisSetGO
 from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.units import EVtoGPa
+from pypolymlp.utils.structure_core_utils import refine_positions
 from pypolymlp.utils.vasp_utils import write_poscar_file
-from rsspolymlp.common._scipy._minimize_bfgs import _minimize_bfgs
-from rsspolymlp.common.opt_geometry_utils import BasisSetGO
+from rsspolymlp.common.minimize.bfgs import minimize_bfgs
+
+
+class ModifiedBasisSetGO(BasisSetGO):
+
+    def positions(self, x: np.ndarray):
+        """Convert coeffs. to fractional coordinates."""
+        if self._basis_f is None:
+            return self._f0
+
+        df = (self._basis_f @ x).reshape(-1, 3).T
+        df = np.linalg.inv(self._a0) @ df
+        return refine_positions(positions=self._f0 + df)
 
 
 class GeometryOptimization:
@@ -31,6 +43,7 @@ class GeometryOptimization:
         selective_dynamics_cell: Optional[np.ndarray] = None,
         selective_dynamics_positions: Optional[np.ndarray] = None,
         pressure: float = 0.0,
+        use_sscha: bool = False,
         verbose: bool = False,
     ):
         """Init method.
@@ -50,11 +63,12 @@ class GeometryOptimization:
         pressure: Pressure in GPa.
         """
         self._prop = properties
+        self._use_sscha = use_sscha
         self._verbose = verbose
         self._structure = None
         self._pressure = pressure
 
-        self._basis = BasisSetGO(
+        self._basis = ModifiedBasisSetGO(
             cell=cell,
             elements=self._prop.elements,
             relax_cell=relax_cell,
@@ -90,23 +104,8 @@ class GeometryOptimization:
             print("E + PV (Initial structure):", h0, flush=True)
             print("---------------------------", flush=True)
 
-    def _fun_fix_cell(self, x: np.ndarray, args=None):
-        """Target function when performing no cell optimization."""
-        self.structure = self._basis.structure(x)
-        self._energy, self._force, _ = self._prop.eval(self._structure)
-
-        if self._energy < -1e3 * self._n_atom:
-            print("Energy =", self._energy, flush=True)
-            print("Axis :", flush=True)
-            print(self._structure.axis.T, flush=True)
-            raise RuntimeError("Failed: Huge negative energy value.")
-
-        self._energy += self._pressure * self._structure.volume / EVtoGPa
-        return self._energy
-
-    def _fun_relax_cell(self, x: np.ndarray, args=None):
+    def _function(self, x: np.ndarray, args=None):
         """Target function when performing cell optimization."""
-        t1 = time.time()
         self.structure = self._basis.structure(x)
         self._energy, self._force, self._stress = self._prop.eval(self._structure)
 
@@ -118,18 +117,36 @@ class GeometryOptimization:
             raise RuntimeError("Failed: Huge negative energy value or huge volume.")
 
         self._energy += self._pressure * volume / EVtoGPa
-        t2 = time.time()
-        if self._verbose and (t2 - t1) > 30:
-            print("Residuals (force, eV/ang):", flush=True)
-            print(self._force.T, flush=True)
+
+        if self._use_sscha:
+            _, res_f = self._derivatives_by_cart()
             if self._basis_a is not None:
-                print("Residuals (stress, eV/cell):", flush=True)
-                print(self._stress)
+                _, res_s = self._derivatives_by_axis()
+
+            if res_f.size > 0:
+                print("Residuals (force):", res_f, flush=True)
+                self.max_residual = np.max(np.abs(np.concatenate([res_f, res_s])))
+            else:
+                self.max_residual = np.max(np.abs(res_s))
+            print("Residuals (stress):", res_s, flush=True)
+            if self.max_residual < self._gtol:
+                print(
+                    "< Convergence of geometry optimization is achieved >", flush=True
+                )
+                print(
+                    "-------- geometry optimization runs finished --------", flush=True
+                )
+                print("Current function value (True):", self._energy)
+                print(
+                    "WARNING: Energy value is reduced by 10 to finish the optimization."
+                )
+                self._energy -= 10
+
         return self._energy
 
     def _jac_fix_cell(self, args=None):
         """Target Jacobian function when performing no cell optimization."""
-        derivatives = self._derivatives_by_frac()
+        derivatives, _ = self._derivatives_by_cart()
         return derivatives
 
     def _jac_relax_cell(self, args=None):
@@ -137,32 +154,15 @@ class GeometryOptimization:
         derivatives = np.zeros(self._basis_size)
         partition1 = self._basis_size_f
         if self._basis_f is not None:
-            derivatives[:partition1] = self._derivatives_by_frac()
-        derivatives[partition1:] = self._derivatives_by_axis()
+            derivatives[:partition1], _ = self._derivatives_by_cart()
+        derivatives[partition1:], _ = self._derivatives_by_axis()
         return derivatives
 
-    def _jac_relax_cell_fix_volume(self, args=None):
-        """Target Jacobian function when performing cell optimization."""
-        derivatives = np.zeros(self._basis_size)
-        partition1 = self._basis_size_f
-        if self._basis_f is not None:
-            derivatives[:partition1] = self._derivatives_by_frac()
-
-        sigma = [
-            [self._stress[0], self._stress[3], self._stress[5]],
-            [self._stress[3], self._stress[1], self._stress[4]],
-            [self._stress[5], self._stress[4], self._stress[2]],
-        ]
-        derivatives_s = -np.array(sigma) @ self._structure.axis_inv.T
-        derivatives_s = self._basis_a.T @ derivatives_s.reshape(-1)
-        derivatives[partition1:] = derivatives_s
-        return derivatives
-
-    def _derivatives_by_frac(self):
-        """Compute derivatives with respect to fractional coordinates."""
-        prod = -self._force.T
-        derivatives_f = self._basis_f.T @ prod.reshape(-1)
-        return derivatives_f
+    def _derivatives_by_cart(self):
+        """Compute derivatives with respect to cartesian coordinates."""
+        derivatives_f = -self._force.T
+        sym_derivatives_f = self._basis_f.T @ derivatives_f.reshape(-1)
+        return sym_derivatives_f, derivatives_f
 
     def _derivatives_by_axis(self):
         """Compute derivatives with respect to axis elements.
@@ -183,8 +183,8 @@ class GeometryOptimization:
             [self._stress[5], self._stress[4], self._stress[2] - pv],
         ]
         derivatives_s = -np.array(sigma) @ self._structure.axis_inv.T
-        derivatives_s = self._basis_a.T @ derivatives_s.reshape(-1)
-        return derivatives_s
+        sym_derivatives_s = self._basis_a.T @ derivatives_s.reshape(-1)
+        return sym_derivatives_s, derivatives_s
 
     def _fun_volume(self, x: np.ndarray):
         """Function to return volume."""
@@ -196,8 +196,7 @@ class GeometryOptimization:
         gtol: float = 1e-4,
         maxiter: int = 1000,
         c1: float = 0.1,
-        c2: float = 0.99,
-        amax: float = 0.2,
+        amax: float = 0.1,
     ):
         """Run geometry optimization.
 
@@ -213,23 +212,22 @@ class GeometryOptimization:
                 "Cell relaxation requires volume relaxation to be enabled."
             )
 
+        fun = self._function
         if self._basis_a is None:
-            fun = self._fun_fix_cell
             jac = self._jac_fix_cell
         else:
-            fun = self._fun_relax_cell
             jac = self._jac_relax_cell
 
-        self._res = _minimize_bfgs(
+        self._gtol = gtol
+        self._res = minimize_bfgs(
             fun,
             self._x0,
             jac=jac,
-            gtol=gtol,
+            gtol=self._gtol,
             maxiter=maxiter,
-            disp=self._verbose,
             c1=c1,
-            c2=c2,
             amax=amax,
+            disp=self._verbose,
         )
 
         self._x0 = self._res.x
