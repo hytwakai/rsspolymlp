@@ -37,7 +37,6 @@ class GeometryOptimization:
         cell: PolymlpStructure,
         properties: Properties,
         relax_cell: bool = False,
-        relax_volume: bool = False,
         relax_positions: bool = True,
         with_sym: bool = True,
         selective_dynamics_cell: Optional[np.ndarray] = None,
@@ -53,7 +52,6 @@ class GeometryOptimization:
         cell: Initial structure.
         properties: Properties instance.
         relax_cell: Optimize cell shape.
-        relax_volume: Optimize volume.
         relax_positions: Optimize atomic positions.
         with_sym: Consider symmetric properties.
         selective_dynamics_cell: Selective dynamics for cell.
@@ -72,7 +70,6 @@ class GeometryOptimization:
             cell=cell,
             elements=self._prop.elements,
             relax_cell=relax_cell,
-            relax_volume=relax_volume,
             relax_positions=relax_positions,
             with_sym=with_sym,
             selective_dynamics_cell=selective_dynamics_cell,
@@ -198,20 +195,7 @@ class GeometryOptimization:
         c1: float = 0.1,
         amax: float = 0.1,
     ):
-        """Run geometry optimization.
-
-        Parameters
-        ----------
-        gtol: Tolerance for gradients.
-        maxiter: Maximum iteration in scipy optimization.
-        c1: c1 parameter in scipy optimization.
-        c2: c2 parameter in scipy optimization.
-        """
-        if self._basis._relax_cell and not self._basis._relax_volume:
-            raise ValueError(
-                "Cell relaxation requires volume relaxation to be enabled."
-            )
-
+        """Run geometry optimization."""
         fun = self._function
         if self._basis_a is None:
             jac = self._jac_fix_cell

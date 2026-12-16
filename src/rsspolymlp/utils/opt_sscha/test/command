@@ -1,3 +1,0 @@
-python ../run_opt_sscha.py --poscar POSCAR --supercell 1 2 2 --pot ../../../../../tests/files/silicon/potentials/polymlp.lammps.* --temperature 500 --pressure 35
-
-pypolymlp-sscha --poscar POSCAR --pot ../../../../../tests/files/silicon/potentials/polymlp.lammps.* --supercell 1 2 2 --temp 700 --mixing 0.5 --tol 0.01 --disable_mkl --geometry_optimization --gtol 0.1

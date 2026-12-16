@@ -155,7 +155,6 @@ class OptimizationMLP:
             unitcell,
             properties=self.properties,
             relax_cell=True,
-            relax_volume=True,
             relax_positions=True,
             with_sym=self.with_symmetry,
             pressure=self.pressure,
