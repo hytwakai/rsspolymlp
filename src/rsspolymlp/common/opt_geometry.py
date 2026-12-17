@@ -9,24 +9,11 @@ from typing import Optional
 import numpy as np
 
 from pypolymlp.calculator.properties import Properties
-from pypolymlp.calculator.utils.opt_geometry_utils import BasisSetGO
 from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.units import EVtoGPa
-from pypolymlp.utils.structure_core_utils import refine_positions
 from pypolymlp.utils.vasp_utils import write_poscar_file
 from rsspolymlp.common.minimize.bfgs import minimize_bfgs
-
-
-class ModifiedBasisSetGO(BasisSetGO):
-
-    def positions(self, x: np.ndarray):
-        """Convert coeffs. to fractional coordinates."""
-        if self._basis_f is None:
-            return self._f0
-
-        df = (self._basis_f @ x).reshape(-1, 3).T
-        df = np.linalg.inv(self._a0) @ df
-        return refine_positions(positions=self._f0 + df)
+from rsspolymlp.common.opt_geometry_utils import ProjSetGO
 
 
 class GeometryOptimization:
@@ -66,7 +53,7 @@ class GeometryOptimization:
         self._structure = None
         self._pressure = pressure
 
-        self._basis = ModifiedBasisSetGO(
+        self._proj = ProjSetGO(
             cell=cell,
             elements=self._prop.elements,
             relax_cell=relax_cell,
@@ -76,15 +63,17 @@ class GeometryOptimization:
             selective_dynamics_positions=selective_dynamics_positions,
             verbose=verbose,
         )
-        self._basis_f = self._basis.basis_f
-        self._basis_a = self._basis.basis_a
-        self.structure = self._basis.init_structure
+        self._proj_f = self._proj.proj_f
+        self._proj_a = self._proj.proj_a
+        self.structure = self._proj.init_structure
 
         self._n_atom = len(self._structure.elements)
-        self._x0 = self._basis.init_coeffs
-        self._basis_size = self._basis.basis_size
-        self._basis_size_f = self._basis.basis_size_f
-        self._v0 = self._basis._v0
+        self._x0 = self._proj.init_coeffs
+        self._basis_size = self._proj.basis_size
+        self._basis_size_f = self._proj.basis_size_f
+        self._proj_size = self._proj.proj_size
+        self._proj_size_f = self._proj.proj_size_f
+        self._v0 = self._proj._v0
 
         self._energy = None
         self._force = None
@@ -103,7 +92,7 @@ class GeometryOptimization:
 
     def _function(self, x: np.ndarray, args=None):
         """Target function when performing cell optimization."""
-        self.structure = self._basis.structure(x)
+        self.structure = self._proj.structure(x)
         self._energy, self._force, self._stress = self._prop.eval(self._structure)
 
         volume = self._structure.volume
@@ -116,9 +105,9 @@ class GeometryOptimization:
         self._energy += self._pressure * volume / EVtoGPa
 
         if self._use_sscha:
-            _, res_f = self._derivatives_by_cart()
-            if self._basis_a is not None:
-                _, res_s = self._derivatives_by_axis()
+            res_f = self._derivatives_by_cart()
+            if self._proj_a is not None:
+                res_s = self._derivatives_by_axis()
 
             if res_f.size > 0:
                 print("Residuals (force):", res_f, flush=True)
@@ -148,18 +137,18 @@ class GeometryOptimization:
 
     def _jac_relax_cell(self, args=None):
         """Target Jacobian function when performing cell optimization."""
-        derivatives = np.zeros(self._basis_size)
-        partition1 = self._basis_size_f
-        if self._basis_f is not None:
-            derivatives[:partition1], _ = self._derivatives_by_cart()
-        derivatives[partition1:], _ = self._derivatives_by_axis()
+        derivatives = np.zeros(self._proj_size)
+        partition1 = self._proj_size_f
+        if self._proj_f is not None:
+            derivatives[:partition1] = self._derivatives_by_cart()
+        derivatives[partition1:] = self._derivatives_by_axis()
         return derivatives
 
     def _derivatives_by_cart(self):
         """Compute derivatives with respect to cartesian coordinates."""
         derivatives_f = -self._force.T
-        sym_derivatives_f = self._basis_f.T @ derivatives_f.reshape(-1)
-        return sym_derivatives_f, derivatives_f
+        sym_derivatives_f = (self._proj_f @ derivatives_f.reshape(-1)).reshape((-1, 3))
+        return sym_derivatives_f.reshape(-1)
 
     def _derivatives_by_axis(self):
         """Compute derivatives with respect to axis elements.
@@ -179,13 +168,13 @@ class GeometryOptimization:
             [self._stress[3], self._stress[1] - pv, self._stress[4]],
             [self._stress[5], self._stress[4], self._stress[2] - pv],
         ]
-        derivatives_s = -np.array(sigma) @ self._structure.axis_inv.T
-        sym_derivatives_s = self._basis_a.T @ derivatives_s.reshape(-1)
-        return sym_derivatives_s, derivatives_s
+        sigma_sym = (self._proj_a @ np.array(sigma).reshape(-1)).reshape(3, 3)
+        sym_derivatives_s = -np.array(sigma_sym) @ self._structure.axis_inv.T
+        return sym_derivatives_s.reshape(-1)
 
     def _fun_volume(self, x: np.ndarray):
         """Function to return volume."""
-        self.structure = self._basis.structure(x)
+        self.structure = self._proj.structure(x)
         return self._structure.volume
 
     def run(
@@ -197,7 +186,7 @@ class GeometryOptimization:
     ):
         """Run geometry optimization."""
         fun = self._function
-        if self._basis_a is None:
+        if self._proj_a is None:
             jac = self._jac_fix_cell
         else:
             jac = self._jac_relax_cell
@@ -254,10 +243,10 @@ class GeometryOptimization:
     @property
     def residual_forces(self):
         """Return residual forces and stresses represented in basis sets."""
-        if self._basis_a is None:
+        if self._proj_a is None:
             return -self._res.jac
 
-        partition1 = self._basis_size_f
+        partition1 = self._proj_size_f
         residual_f = -self._res.jac[:partition1]
         residual_s = -self._res.jac[partition1:]
         return residual_f, residual_s
@@ -266,7 +255,7 @@ class GeometryOptimization:
         """Print force and stress residuals."""
         print("Residuals (force, eV/ang):", flush=True)
         print(self._force.T, flush=True)
-        if self._basis_a is None:
+        if self._proj_a is None:
             print("Gradients (force):", flush=True)
             print(self.residual_forces.T, flush=True)
             return self

@@ -227,7 +227,7 @@ class OptimizationMLP:
         print("Final structure", flush=True)
         self.print_structure(self.minobj.structure)
         print("Force and stress tensor residuals in GO:", flush=True)
-        if not self.minobj._basis._relax_cell:
+        if not self.minobj._proj._relax_cell:
             print("Residuals (force):")
             print(self.minobj.residual_forces.T)
             print(
