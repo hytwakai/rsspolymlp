@@ -91,7 +91,7 @@ def minimize_bfgs(
 
     if disp:
         if alpha_error:
-            print("Line search alpha is neary zero.")
+            print("Line search alpha is nearly zero.")
         elif success:
             print("Optimization terminated successfully.")
         else:

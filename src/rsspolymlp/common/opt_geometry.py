@@ -69,11 +69,8 @@ class GeometryOptimization:
 
         self._n_atom = len(self._structure.elements)
         self._x0 = self._proj.init_coeffs
-        self._basis_size = self._proj.basis_size
-        self._basis_size_f = self._proj.basis_size_f
         self._proj_size = self._proj.proj_size
         self._proj_size_f = self._proj.proj_size_f
-        self._v0 = self._proj._v0
 
         self._energy = None
         self._force = None
@@ -132,7 +129,7 @@ class GeometryOptimization:
 
     def _jac_fix_cell(self, args=None):
         """Target Jacobian function when performing no cell optimization."""
-        derivatives, _ = self._derivatives_by_cart()
+        derivatives = self._derivatives_by_cart()
         return derivatives
 
     def _jac_relax_cell(self, args=None):

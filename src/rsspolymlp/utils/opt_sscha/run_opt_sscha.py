@@ -5,14 +5,19 @@ import shutil
 
 import numpy as np
 
+from pypolymlp.calculator.properties import Properties
 from pypolymlp.calculator.sscha.sscha_params import SSCHAParams
+from pypolymlp.calculator.sscha.sscha_utils import symmetrize_properties
 from pypolymlp.core.data_format import PolymlpStructure
+from pypolymlp.utils.symfc_utils import compute_projector_cartesian
+from pypolymlp.utils.tensor_utils_O2 import compute_projector_O2
 from rsspolymlp.common.interface_spglib import SymCell
 from rsspolymlp.common.interface_vasp import Poscar, write_poscar
 from rsspolymlp.common.opt_geometry import GeometryOptimization
+from rsspolymlp.utils.opt_sscha.opt_target_geometry import TargetGeometryOptimization
 from rsspolymlp.utils.opt_sscha.sscha_properties import (
+    OptSSCHACore,
     PropertiesOptSSCHA,
-    SimpleSSCHACore,
 )
 
 
@@ -97,9 +102,9 @@ def run_opt_sscha(
     _pot = [os.path.abspath(p) for p in pots]
 
     max_iter_go = 10
-    success_iteration = 0
     n_samples_prop = 100
     init_fc2 = None
+    success = False
     for iter_n in range(max_iter_go):
         sscha_params = SSCHAParams(
             unitcell=cell,
@@ -113,7 +118,7 @@ def run_opt_sscha(
             init_fc_algorithm=init_fc_algorithm,
             enable_precondition=False,
         )
-        sscha_core = SimpleSSCHACore(sscha_params=sscha_params, verbose=verbose)
+        sscha_core = OptSSCHACore(sscha_params=sscha_params, verbose=verbose)
         sscha_core = sscha_core.fc2_optimization(init_fc2=init_fc2)
 
         sscha_dir = glob.glob("./sscha/*")[0]
@@ -124,47 +129,75 @@ def run_opt_sscha(
             cell.axis, cell.positions, cell.elements, f"iteration_{iter_n}/POSCAR"
         )
 
-        init_fc2 = sscha_core.force_constants
-        _relax_positions = True
-        _tol_go = tol_go
+        if iter_n == 0:
+            proj_f = compute_projector_cartesian(sscha_params.supercell)
+            proj_s = compute_projector_O2(sscha_params.unitcell)
+            forces_sym, stress_sym = symmetrize_properties(
+                sscha_core.properties.average_forces,
+                sscha_core.properties.average_stress_tensor,
+                proj_f,
+                proj_s,
+                sscha_params.n_unitcells,
+            )
+            target_stress = sscha_core.properties.static_stress_tensor - stress_sym
 
-        print("-------- geometry optimization runs start --------", flush=True)
-        _n_samples_prop = estimate_n_samples(
-            cell=cell,
-            sscha_params=sscha_params,
-            fc2=init_fc2,
-            gtol=_tol_go,
-            se_ratio=se_ratio,
-            relax_positions=_relax_positions,
-        )
-        if _n_samples_prop > n_samples_prop:
-            print(f"Updating number of samples: {n_samples_prop} -> {_n_samples_prop}")
-            n_samples_prop = _n_samples_prop
+            properties = Properties(pot=_pot)
+            minobj = TargetGeometryOptimization(
+                cell,
+                properties=properties,
+                target_forces=-forces_sym,
+                target_stress=target_stress,
+                verbose=True,
+            )
+            minobj.run(
+                gtol=1e-5,
+                maxiter=1000,
+            )
 
-        reliable_gtol = _tol_go * (1 - 1.96 * se_ratio)
+        else:
+            init_fc2 = sscha_core.force_constants
+            _relax_positions = True
+            _tol_go = tol_go
 
-        properties = PropertiesOptSSCHA(
-            sscha_params=sscha_params,
-            init_fc2=init_fc2,
-            n_samples_prop=n_samples_prop,
-        )
-        minobj = GeometryOptimization(
-            cell=cell,
-            properties=properties,
-            relax_cell=relax_cell,
-            relax_positions=_relax_positions,
-            pressure=pressure,
-            use_sscha=True,
-            verbose=True,
-        )
-        minobj.run(
-            gtol=reliable_gtol,
-            maxiter=10,
-            amax=0.1,
-        )
+            print("-------- geometry optimization runs start --------", flush=True)
+            _n_samples_prop = estimate_n_samples(
+                cell=cell,
+                sscha_params=sscha_params,
+                fc2=init_fc2,
+                gtol=_tol_go,
+                se_ratio=se_ratio,
+                relax_positions=_relax_positions,
+            )
+            if _n_samples_prop > n_samples_prop:
+                print(
+                    f"Updating number of samples: {n_samples_prop} -> {_n_samples_prop}"
+                )
+                n_samples_prop = _n_samples_prop
 
-        if minobj.max_residual < reliable_gtol:
-            success_iteration += 1
+            reliable_gtol = _tol_go * (1 - 1.96 * se_ratio)
+
+            properties = PropertiesOptSSCHA(
+                sscha_params=sscha_params,
+                init_fc2=init_fc2,
+                n_samples_prop=n_samples_prop,
+            )
+            minobj = GeometryOptimization(
+                cell=cell,
+                properties=properties,
+                relax_cell=relax_cell,
+                relax_positions=_relax_positions,
+                pressure=pressure,
+                use_sscha=True,
+                verbose=True,
+            )
+            minobj.run(
+                gtol=reliable_gtol,
+                maxiter=10,
+                amax=0.1,
+            )
+
+            if minobj.max_residual < reliable_gtol:
+                success = True
 
         print("Final structure")
         minobj.print_structure()
@@ -189,8 +222,7 @@ def run_opt_sscha(
 
         cell = Poscar("POSCAR_eqm.refine").structure
 
-        print("success_iteration =", success_iteration, flush=True)
-        if success_iteration == 2:
+        if success:
             print("<< Convergence of geometry optimization is achieved >>")
             break
         if iter_n == max_iter_go - 1:
@@ -213,7 +245,7 @@ def run_opt_sscha(
         init_fc_algorithm=init_fc_algorithm,
         enable_precondition=False,
     )
-    sscha_core = SimpleSSCHACore(sscha_params=sscha_params, verbose=verbose)
+    sscha_core = OptSSCHACore(sscha_params=sscha_params, verbose=verbose)
     sscha_core = sscha_core.fc2_optimization(init_fc2=init_fc2, final_run=True)
 
     for name in ["fc2.hdf5", "sscha_results.yaml", "total_dos.dat"]:
@@ -308,7 +340,7 @@ if __name__ == "__main__":
             init_fc_file=args.fc2file,
             enable_precondition=False,
         )
-        sscha_core = SimpleSSCHACore(sscha_params=sscha_params)
+        sscha_core = OptSSCHACore(sscha_params=sscha_params)
         sscha_core = sscha_core.fc2_optimization()
         estimate_n_samples(
             cell=cell,

@@ -10,7 +10,7 @@ from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.units import EVtoKJmol
 
 
-class SimpleSSCHACore(SSCHACore):
+class OptSSCHACore(SSCHACore):
 
     def __init__(
         self,
@@ -228,7 +228,7 @@ class PropertiesOptSSCHA(PropertiesSSCHA):
         self._proj_force = self._get_projector_force()
         self._proj_stress = self._get_projector_stress()
 
-        sscha = SimpleSSCHACore(self._sscha_params, verbose=self._verbose)
+        sscha = OptSSCHACore(self._sscha_params, verbose=self._verbose)
         if self._verbose:
             freq = sscha.run_frequencies()
             print("Frequency (min):      ", np.round(np.min(freq), 5), flush=True)
@@ -285,7 +285,7 @@ class PropertiesOptSSCHA(PropertiesSSCHA):
         self._proj_force = self._get_projector_force()
         self._proj_stress = self._get_projector_stress()
 
-        sscha_core = SimpleSSCHACore(self._sscha_params, verbose=self._verbose)
+        sscha_core = OptSSCHACore(self._sscha_params, verbose=self._verbose)
         sscha_core.set_initial_force_constants(fc2=fc2)
 
         self._sscha = sscha_core.get_sscha_properties(
