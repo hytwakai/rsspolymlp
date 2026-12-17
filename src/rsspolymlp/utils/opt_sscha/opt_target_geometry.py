@@ -1,3 +1,5 @@
+from typing import Optional
+
 import numpy as np
 
 from pypolymlp.calculator.properties import Properties
@@ -14,6 +16,8 @@ class TargetGeometryOptimization(GeometryOptimization):
         properties: Properties,
         target_forces: np.ndarray,
         target_stress: np.ndarray,
+        selective_dynamics_cell: Optional[np.ndarray] = None,
+        selective_dynamics_positions: Optional[np.ndarray] = None,
         fd_step: float = 1e-5,
         verbose: bool = False,
     ):
@@ -23,6 +27,14 @@ class TargetGeometryOptimization(GeometryOptimization):
         ----------
         cell: Initial structure.
         properties: Properties instance.
+        target_forces: Target atomic forces in eV/angstrom.
+                       shape=(3, n_atom).
+        target_stress: Target virial stress tensor in eV/unitcell.
+                       shape=(6) for xx, yy, zz, xy, yz, zx.
+        selective_dynamics_cell: Selective dynamics for cell.
+                                (3, 3) array with bool elements.
+        selective_dynamics_positions: Selective dynamics for positions.
+                                (3, N) array with bool elements.
         """
         self._prop = properties
         self._verbose = verbose
@@ -36,8 +48,8 @@ class TargetGeometryOptimization(GeometryOptimization):
             relax_cell=True,
             relax_positions=True,
             with_sym=True,
-            selective_dynamics_cell=None,
-            selective_dynamics_positions=None,
+            selective_dynamics_cell=selective_dynamics_cell,
+            selective_dynamics_positions=selective_dynamics_positions,
             verbose=verbose,
         )
         self._proj_f = self._proj.proj_f
