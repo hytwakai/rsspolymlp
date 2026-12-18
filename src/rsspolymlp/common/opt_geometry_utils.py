@@ -1,5 +1,5 @@
 """
-Class for projecter set used in geometry optimization.
+Class for projection matrix used in geometry optimization.
 Copyright (c) 2026, pypolymlp, Atsuto Seko
 Copyright (c) 2026, rsspolymlp, Hayato Wakai
 """
@@ -16,7 +16,7 @@ from pypolymlp.utils.structure_core_utils import refine_positions
 from pypolymlp.utils.symfc_utils import construct_basis_fractional_coordinates
 
 
-class ProjSetGO:
+class ProjectionMatrixGO:
     """Class for basis set used in geometry optimization."""
 
     def __init__(
@@ -158,12 +158,12 @@ class ProjSetGO:
 
     @property
     def proj_a(self):
-        """Return projecter set for axis."""
+        """Return projection matrix for axis."""
         return self._proj_a
 
     @property
     def proj_f(self):
-        """Return projecter set for fractional coordinates."""
+        """Return projection matrix for fractional coordinates."""
         return self._proj_f
 
     @property
@@ -173,17 +173,17 @@ class ProjSetGO:
 
     @property
     def basis_size_f(self):
-        """Return size of basis set for fractional coordinates."""
+        """Return size of basis set for cartesian coordinates."""
         return self._basis_size_f
 
     @property
     def proj_size(self):
-        """Return projecter set size."""
+        """Return projection matrix size."""
         return self._proj_size
 
     @property
     def proj_size_f(self):
-        """Return size of projecter set for fractional coordinates."""
+        """Return size of projection matrix for cartesian coordinates."""
         return self._proj_size_f
 
     @property

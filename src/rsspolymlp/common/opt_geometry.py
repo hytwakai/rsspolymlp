@@ -13,7 +13,7 @@ from pypolymlp.core.data_format import PolymlpStructure
 from pypolymlp.core.units import EVtoGPa
 from pypolymlp.utils.vasp_utils import write_poscar_file
 from rsspolymlp.common.minimize.bfgs import minimize_bfgs
-from rsspolymlp.common.opt_geometry_utils import ProjSetGO
+from rsspolymlp.common.opt_geometry_utils import ProjectionMatrixGO
 
 
 class GeometryOptimization:
@@ -53,7 +53,7 @@ class GeometryOptimization:
         self._structure = None
         self._pressure = pressure
 
-        self._proj = ProjSetGO(
+        self._proj = ProjectionMatrixGO(
             cell=cell,
             elements=self._prop.elements,
             relax_cell=relax_cell,

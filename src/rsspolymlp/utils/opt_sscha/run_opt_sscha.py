@@ -2,6 +2,7 @@ import argparse
 import glob
 import os
 import shutil
+from typing import Optional
 
 import numpy as np
 
@@ -94,7 +95,9 @@ def run_opt_sscha(
     mixing: float = 0.5,
     mesh: list = [10, 10, 10],
     relax_cell: bool = True,
-    relax_positions: bool = False,
+    relax_positions: bool = True,
+    selective_dynamics_cell: Optional[np.ndarray] = None,
+    selective_dynamics_positions: Optional[np.ndarray] = None,
     verbose: bool = True,
 ):
     cell = Poscar(poscar).structure
@@ -147,6 +150,8 @@ def run_opt_sscha(
                 properties=properties,
                 target_forces=-forces_sym,
                 target_stress=target_stress,
+                selective_dynamics_cell=selective_dynamics_cell,
+                selective_dynamics_positions=selective_dynamics_positions,
                 verbose=True,
             )
             minobj.run(
@@ -156,7 +161,6 @@ def run_opt_sscha(
 
         else:
             init_fc2 = sscha_core.force_constants
-            _relax_positions = True
             _tol_go = tol_go
 
             print("-------- geometry optimization runs start --------", flush=True)
@@ -166,7 +170,7 @@ def run_opt_sscha(
                 fc2=init_fc2,
                 gtol=_tol_go,
                 se_ratio=se_ratio,
-                relax_positions=_relax_positions,
+                relax_positions=relax_positions,
             )
             if _n_samples_prop > n_samples_prop:
                 print(
@@ -185,7 +189,9 @@ def run_opt_sscha(
                 cell=cell,
                 properties=properties,
                 relax_cell=relax_cell,
-                relax_positions=_relax_positions,
+                relax_positions=relax_positions,
+                selective_dynamics_cell=selective_dynamics_cell,
+                selective_dynamics_positions=selective_dynamics_positions,
                 pressure=pressure,
                 use_sscha=True,
                 verbose=True,

@@ -5,7 +5,7 @@ import numpy as np
 from pypolymlp.calculator.properties import Properties
 from pypolymlp.core.data_format import PolymlpStructure
 from rsspolymlp.common.opt_geometry import GeometryOptimization
-from rsspolymlp.common.opt_geometry_utils import ProjSetGO
+from rsspolymlp.common.opt_geometry_utils import ProjectionMatrixGO
 
 
 class TargetGeometryOptimization(GeometryOptimization):
@@ -42,7 +42,7 @@ class TargetGeometryOptimization(GeometryOptimization):
         self._target_forces = np.array(target_forces, dtype=float)
         self._target_stress = np.array(target_stress, dtype=float)
 
-        self._proj = ProjSetGO(
+        self._proj = ProjectionMatrixGO(
             cell=cell,
             elements=self._prop.elements,
             relax_cell=True,

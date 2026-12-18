@@ -53,7 +53,7 @@ class OptSSCHACore(SSCHACore):
         initialize_history: bool = True,
         final_run: bool = False,
         max_sample_attempts: int = 5,
-        max_n_samples: int = 10**6,
+        max_n_samples: int = 10**7,
     ):
         """Run SSCHA iterations with an adaptive number of sample structures.
 
@@ -262,14 +262,7 @@ class PropertiesOptSSCHA(PropertiesSSCHA):
         stress = static_stress + average_stress
 
         forces, stress = self._symmetrize_properties(forces, stress)
-        """
-        print("free_energy:")
-        print(free_energy)
-        print("forces:")
-        print(forces)
-        print("stress")
-        print(stress)
-        """
+
         return free_energy, forces, stress
 
     def estimate_derivatives_standard_deviation(
