@@ -133,11 +133,9 @@ class TargetGeometryOptimization(GeometryOptimization):
                 h = self._fd_step * max(1.0, abs(x0[i]))
                 dx[i] = h
 
-                # Positive displacement
                 self._function(x0 + dx)
                 residual_plus = self._residual.copy()
 
-                # Negative displacement
                 self._function(x0 - dx)
                 residual_minus = self._residual.copy()
 

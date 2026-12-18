@@ -98,6 +98,7 @@ def run_opt_sscha(
     relax_positions: bool = True,
     selective_dynamics_cell: Optional[np.ndarray] = None,
     selective_dynamics_positions: Optional[np.ndarray] = None,
+    est_opt_struct: bool = False,
     verbose: bool = True,
 ):
     cell = Poscar(poscar).structure
@@ -132,7 +133,7 @@ def run_opt_sscha(
             cell.axis, cell.positions, cell.elements, f"iteration_{iter_n}/POSCAR"
         )
 
-        if iter_n == 0:
+        if iter_n == 0 and est_opt_struct:
             proj_f = compute_projector_cartesian(sscha_params.supercell)
             proj_s = compute_projector_O2(sscha_params.unitcell)
             forces_sym, stress_sym = symmetrize_properties(
@@ -323,7 +324,12 @@ if __name__ == "__main__":
     parser.add_argument("--se_ratio", type=float, default=0.1, help="")
     parser.add_argument("--fix_cell", action="store_true", help="Fix cell parameters")
     parser.add_argument(
-        "--relax_positions",
+        "--fix_positions",
+        action="store_true",
+        help="Fix atomic positions during the geometry optimization",
+    )
+    parser.add_argument(
+        "--est_opt_struct",
         action="store_true",
         help="Relax atomic positions during the geometry optimization",
     )
@@ -353,7 +359,7 @@ if __name__ == "__main__":
             sscha_params=sscha_params,
             fc2=sscha_core.force_constants,
             gtol=args.gtol,
-            relax_positions=args.relax_positions,
+            relax_positions=not args.fix_positions,
         )
     else:
         run_opt_sscha(
@@ -370,5 +376,6 @@ if __name__ == "__main__":
             mixing=args.mixing,
             mesh=args.mesh,
             relax_cell=not args.fix_cell,
-            relax_positions=args.relax_positions,
+            relax_positions=not args.fix_positions,
+            est_opt_struct=args.est_opt_struct,
         )
