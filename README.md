@@ -8,7 +8,7 @@ The formulation and development of polynomial MLPs are detailed in [`pypolymlp`]
 
 ### Required libraries and python modules
 
-- python >= 3.10
+- python >= 3.11
 - scikit-learn
 - sympy
 - joblib
