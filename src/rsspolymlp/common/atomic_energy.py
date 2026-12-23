@@ -34,7 +34,10 @@ def atomic_energy(element):
         "Sn": -0.48437348,  # dftu s-orbital 1.0 eV, dft: -0.64316709
         "Sr": -0.02805273,
         "Te": -0.41476686,
+        "Ti": -2.44987314,
         "Eu": 6.9898249e-07,
+        "V": -2.48303480,
         "Y": -2.26275664,
+        "Zr": -2.31466646,
     }
     return energies.get(element, False)
