@@ -13,7 +13,7 @@ parser.add_argument(
 parser.add_argument(
     "--max_n",
     type=int,
-    default=80000,
+    default=60000,
     help="",
 )
 args = parser.parse_args()

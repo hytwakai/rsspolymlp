@@ -1,0 +1,10 @@
+feature_type pair
+cutoff 7.0
+n_gaussians 10
+model_type 2
+max_p 3
+
+include_force True
+include_stress True
+solver_alpha_params -4 1 6
+

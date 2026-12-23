@@ -1,7 +1,7 @@
 import argparse
 import os
 
-from rsspolymlp.mlp_dev.model_selection.pypolymlp_gridsearch import PolymlpGridSearch
+from pypolymlp.utils.grid_search.api_grid_search import PolymlpGridSearch
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
@@ -24,7 +24,6 @@ if model_type == str(2):
         nums_gaussians=(7, 10, 13),
         model_types=(2),
         maxps=(2,),
-        gaussian_width=1.0,
         gtinv=True,
         gtinv_order_ub=3,
         gtinv_maxl_ub=(10, 2, 1, 1, 1),
@@ -36,7 +35,6 @@ elif model_type == str(3):
         nums_gaussians=(7, 10, 16),
         model_types=(3),
         maxps=(2,),
-        gaussian_width=1.0,
         gtinv=True,
         gtinv_order_ub=6,
         gtinv_maxl_ub=(12, 8, 4, 1, 1),
@@ -48,7 +46,6 @@ elif model_type == str(4):
         nums_gaussians=(7, 10, 13, 16),
         model_types=(4),
         maxps=(2,),
-        gaussian_width=1.0,
         gtinv=True,
         gtinv_order_ub=4,
         gtinv_maxl_ub=(10, 8, 4, 1, 1),
@@ -60,7 +57,6 @@ elif model_type == "pair":
         nums_gaussians=(7, 10, 13, 16),
         model_types=(2, 3, 4),
         maxps=(2, 3),
-        gaussian_width=1.0,
         gtinv=False,
         gtinv_order_ub=4,
         gtinv_maxl_ub=(12, 8, 4, 1, 1),

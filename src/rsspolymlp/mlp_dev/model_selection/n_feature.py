@@ -2,6 +2,7 @@ import argparse
 import glob
 import os
 import shutil
+import time
 
 import numpy as np
 
@@ -31,6 +32,8 @@ polymlp.load_structures_from_files(poscars=[f"{base_dir}/POSCAR_example"])
 
 for path in path_all:
     n_feature = 0
+    if os.path.isfile(f"{path}/n_feature.dat"):
+        continue
     for file_name in [0, 1, 2, 3]:
         if file_name == 0:
             polymlp_in = f"{path}/polymlp.in"
@@ -50,12 +53,18 @@ for path in path_all:
             with open("./polymlp.in", "a") as f:
                 print("n_type 2", file=f)
                 print("elements Ca Bi", file=f)
+        elif args.n_elements == 3:
+            with open("./polymlp.in", "a") as f:
+                print("n_type 2", file=f)
+                print("elements Ca Bi Be", file=f)
 
+        s = time.time()
         polymlp.run_features(
             develop_infile="./polymlp.in",
             features_force=False,
             features_stress=False,
         )
+        print(round((time.time() - s) * 1000, 2), "ms")
         polymlp.save_features()
         feature = np.load("./features.npy")
         n_feature += feature.shape[1]
