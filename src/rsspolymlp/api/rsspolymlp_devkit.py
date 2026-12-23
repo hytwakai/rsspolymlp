@@ -189,7 +189,7 @@ def split_dft_dataset(
 ):
     vasprun_paths = []
     for target_path in target_paths:
-        vasprun_paths.extend(sorted(glob.glob(target_path + "*")))
+        vasprun_paths.extend(sorted(glob.glob(target_path + "/*")))
 
     vasprun_dict = split_dataset(
         elements=elements,

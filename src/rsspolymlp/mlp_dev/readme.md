@@ -13,7 +13,7 @@ Classifies DFT results based on the magnitude of force and stress components.
 Datasets are categorized as `f_small`, `f_normal`, `f_large`, `f_exlarge`, or `s_large`.
 
 ```bash
-rsspolymlp-devkit --split_data --paths ./<vaspruns_dir>
+rsspolymlp-devkit --split_data --elements Al Cu --paths ./<vaspruns_dir>
 ```
 
 **Threshold options:**
