@@ -26,8 +26,8 @@ if model_type == str(2):
         maxps=(2,),
         gtinv=True,
         gtinv_order_ub=3,
-        gtinv_maxl_ub=(8, 2, 1, 1, 1),
-        gtinv_maxl_int=(1, 1, 1, 1, 1),
+        gtinv_maxl_ub=(6, 1),
+        gtinv_maxl_int=(1, 1),
     )
 elif model_type == str(3):
     polymlp.set_params(
@@ -37,19 +37,19 @@ elif model_type == str(3):
         maxps=(2,),
         gtinv=True,
         gtinv_order_ub=6,
-        gtinv_maxl_ub=(12, 8, 2, 1, 1),
+        gtinv_maxl_ub=(12, 4, 2, 1, 1),
         gtinv_maxl_int=(12, 4, 2, 1, 1),
     )
 elif model_type == str(4):
     polymlp.set_params(
         cutoffs=(6.0, 7.0, 8.0, 10.0),
-        nums_gaussians=(7, 10, 13),
+        nums_gaussians=(6, 8, 10),
         model_types=(4),
         maxps=(2,),
         gtinv=True,
         gtinv_order_ub=4,
-        gtinv_maxl_ub=(9, 8, 4, 1, 1),
-        gtinv_maxl_int=(3, 4, 2, 1, 1),
+        gtinv_maxl_ub=(6, 2, 1, 1, 1),
+        gtinv_maxl_int=(1, 1, 1, 1, 1),
     )
 elif model_type == "pair":
     polymlp.set_params(

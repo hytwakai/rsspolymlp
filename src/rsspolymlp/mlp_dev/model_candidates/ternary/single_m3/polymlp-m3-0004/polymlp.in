@@ -3,8 +3,8 @@ cutoff 6.0
 n_gaussians 7
 model_type 3
 max_p 2
-gtinv_order 4
-gtinv_maxl 12 4 2
+gtinv_order 5
+gtinv_maxl 12 4 2 1
 
 include_force True
 include_stress True

@@ -32,8 +32,8 @@ polymlp.load_structures_from_files(poscars=[f"{base_dir}/POSCAR_example"])
 
 for path in path_all:
     n_feature = 0
-    if os.path.isfile(f"{path}/n_feature.dat"):
-        continue
+    """if os.path.isfile(f"{path}/n_feature.dat"):
+        continue"""
     for file_name in [0, 1, 2, 3]:
         if file_name == 0:
             polymlp_in = f"{path}/polymlp.in"
@@ -55,7 +55,7 @@ for path in path_all:
                 print("elements Ca Bi", file=f)
         elif args.n_elements == 3:
             with open("./polymlp.in", "a") as f:
-                print("n_type 2", file=f)
+                print("n_type 3", file=f)
                 print("elements Ca Bi Be", file=f)
 
         s = time.time()

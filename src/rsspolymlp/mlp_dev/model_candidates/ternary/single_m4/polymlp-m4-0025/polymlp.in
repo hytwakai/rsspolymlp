@@ -1,10 +1,10 @@
 feature_type gtinv
-cutoff 7.0
-n_gaussians 7
+cutoff 6.0
+n_gaussians 8
 model_type 4
 max_p 2
 gtinv_order 4
-gtinv_maxl 9 4 2
+gtinv_maxl 2 2 1
 
 include_force True
 include_stress True
