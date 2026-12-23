@@ -1,9 +1,3 @@
-# Development kit for polynomial MLPs
-
-The command-line tool `rsspolymlp-devkit` provides utilities for developing polynomial MLPs.
-
-It supports structure generation, DFT dataset classification, MLP input preparation, and model selection based on Pareto-optimality.
-
 ## MLP dataset generation
 
 Generates displecement structures from given POSCAR files to be used as training data for MLPs.
@@ -12,14 +6,6 @@ Generates displecement structures from given POSCAR files to be used as training
 rsspolymlp-devkit --gen_data --poscars POSCAR1 POSCAR2 \
     --per_volume 1.0 --disp_max 40 --disp_grid 2
 ```
-
-**Key options:**
-
-* `--poscars`: List of input POSCAR files
-* `--per_volume`: Volume scaling factor (default: 1.0)
-* `--disp_max`: Maximum displacement ratio (default: 30)
-* `--disp_grid`: Displacement grid step size (default: 1)
-* `--natom_lb`, `--natom_ub`: Minimum and maximum number of atoms in generated structures
 
 ## DFT dataset division
 
