@@ -1,6 +1,8 @@
 """Command lines for developing polynomial MLP from file using online algorithm."""
 
 import argparse
+import os
+import shutil
 import signal
 import time
 
@@ -22,6 +24,29 @@ def run():
         default=["polymlp.in"],
         help="Input file name",
     )
+    parser.add_argument(
+        "--coeff_batch",
+        type=int,
+        default=5000,
+        help="",
+    )
+    parser.add_argument(
+        "--data_batch_ratio",
+        type=float,
+        default=0.1,
+        help="",
+    )
+    parser.add_argument(
+        "--max_iter",
+        type=int,
+        default=10,
+        help="",
+    )
+    parser.add_argument(
+        "--no_random",
+        action="store_true",
+        help="",
+    )
 
     args = parser.parse_args()
     np.set_printoptions(legacy="1.21")
@@ -34,15 +59,52 @@ def run():
         polymlp.print_params()
     polymlp.save_params(filename="polymlp_params.yaml")
 
+    n_features = polymlp.n_features
+    coefs = np.zeros(n_features)
+    if args.no_random:
+        random_indices = np.arange(n_features)
+    else:
+        random_indices = np.random.permutation(n_features)
+    n_batches = (n_features + args.coeff_batch - 1) // args.coeff_batch
+
     t1 = time.time()
-    polymlp.fit_block()
-    polymlp.save_mlp(filename="polymlp.yaml")
-    t2 = time.time()
+    for i in range(args.max_iter):
+        batch_idx = i % n_batches
+        start = batch_idx * args.coeff_batch
+        end = min(start + args.coeff_batch, n_features)
+
+        selected_coefs_idxs = sorted(random_indices[start:end])
+
+        polymlp.fit_block(
+            coefs=coefs,
+            selected_coefs_idxs=selected_coefs_idxs,
+            data_batch_ratio=args.data_batch_ratio,
+        )
+
+        polymlp.save_mlp(filename="polymlp.yaml")
+        t2 = time.time()
+        polymlp.estimate_error_block()
+        t3 = time.time()
+        polymlp.save_errors(filename="polymlp_error.yaml")
+
+        os.makedirs(f"iter_{i + 1}", exist_ok=True)
+        shutil.copy("polymlp_error.yaml", f"iter_{i + 1}")
+        shutil.copy("polymlp.yaml", f"iter_{i + 1}")
+        shutil.copytree("predictions", f"iter_{i + 1}/predictions", dirs_exist_ok=True)
+
+        if verbose:
+            print("Regression: best model", flush=True)
+            print("  alpha: ", polymlp.summary.alpha, flush=True)
+            print("elapsed_time:", flush=True)
+            print("  features, fit:      ", "{:.3f}".format(t2 - t1), "(s)", flush=True)
+            print("  error:              ", "{:.3f}".format(t3 - t2), "(s)", flush=True)
+
+    t_all = time.time()
 
     if verbose:
         print("Regression: update model", flush=True)
         print("elapsed_time:", flush=True)
-        print("  features, fit:      ", "{:.3f}".format(t2 - t1), "(s)", flush=True)
+        print("  features, fit:      ", "{:.3f}".format(t_all - t1), "(s)", flush=True)
 
 
 if __name__ == "__main__":

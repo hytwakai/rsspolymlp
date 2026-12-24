@@ -47,6 +47,7 @@ def calc_xtx_xty(
     n_features = get_num_features(params)
 
     data_xy = PolymlpDataXY()
+    selected_data = {}
     for data in datasets:
         if verbose:
             print("----- Dataset:", data.name, "-----", flush=True)
@@ -62,6 +63,7 @@ def calc_xtx_xty(
         while batch_size_max > n_batch:
             i_batch = random_indices[_iter]
             begin, end = begin_batch[i_batch], end_batch[i_batch]
+            selected_data.setdefault(data.name, []).append([begin, end])
             if verbose:
                 print(f"Structures: {begin} - {end}", flush=True)
 
@@ -101,7 +103,7 @@ def calc_xtx_xty(
     data_xy.scales = scales
     data_xy.min_energy = min_energy
 
-    return data_xy
+    return data_xy, selected_data
 
 
 def _compute_products_single_batch(

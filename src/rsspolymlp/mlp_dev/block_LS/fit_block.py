@@ -60,9 +60,9 @@ class PolymlpFitBlock(PolymlpFitBase):
         params: PolymlpParams,
         train: DatasetList,
         test: DatasetList,
-        coeff_batch: int = 5000,
+        coefs: np.ndarray,
+        selected_coefs_idxs: np.ndarray,
         data_batch_ratio: float = 0.1,
-        max_iteration: int = 10,
         verbose: bool = False,
     ):
         """Init method.
@@ -75,86 +75,77 @@ class PolymlpFitBlock(PolymlpFitBase):
         """
         super().__init__(params, train, verbose=verbose)
 
-        self._coeff_batch = coeff_batch
+        self._coefs = coefs
+        self._selected_coefs_idxs = selected_coefs_idxs
         self._data_batch_ratio = data_batch_ratio
-        self._max_iteration = max_iteration
         self._test = test
+        self._selected_train_data = None
+        self._selected_test_data = None
         self._verbose = verbose
 
     def fit(self):
         """Estimate MLP coefficients."""
-        n_features = self._polymlp.n_features
-        coefs = np.zeros(n_features)
-        random_indices = np.random.permutation(n_features)
-        n_batches = (n_features + self._coeff_batch - 1) // self._coeff_batch
-        for i in range(self._max_iteration):
-            batch_idx = i % n_batches
-            start = batch_idx * self._coeff_batch
-            end = min(start + self._coeff_batch, n_features)
+        train_xy, self._selected_train_data = calc_xtx_xty(
+            self._polymlp.params,
+            self._train,
+            self._coefs,
+            self._selected_coefs_idxs,
+            self._data_batch_ratio,
+            verbose=self._verbose,
+        )
+        coefs_sec = solver_ridge(
+            xtx=train_xy.xtx,
+            xty=train_xy.xty,
+            alphas=self._params.solver_alphas,
+            verbose=self._verbose,
+        )
 
-            selected_coefs_idxs = sorted(random_indices[start:end])
+        rmse_train = self._polymlp.compute_rmse(
+            coefs_sec, train_xy, check_singular=True
+        )
+        train_xy.clear_data()
 
-            train_xy = calc_xtx_xty(
-                self._polymlp.params,
-                self._train,
-                coefs,
-                selected_coefs_idxs,
-                self._data_batch_ratio,
-                verbose=self._verbose,
-            )
-            coefs_sec = solver_ridge(
-                xtx=train_xy.xtx,
-                xty=train_xy.xty,
-                alphas=self._params.solver_alphas,
-                verbose=self._verbose,
-            )
+        test_xy, self._selected_test_data = calc_xtx_xty(
+            self._polymlp.params,
+            self._test,
+            self._coefs,
+            self._selected_coefs_idxs,
+            self._data_batch_ratio,
+            scales=train_xy.scales,
+            min_energy=train_xy.min_energy,
+            verbose=self._verbose,
+        )
+        rmse_test = self._polymlp.compute_rmse(coefs_sec, test_xy)
+        test_xy.clear_data()
 
-            rmse_train = self._polymlp.compute_rmse(
-                coefs_sec, train_xy, check_singular=True
-            )
-            train_xy.clear_data()
+        if self._verbose:
+            self._polymlp.print_model_selection_log(rmse_train, rmse_test)
 
-            test_xy = calc_xtx_xty(
-                self._polymlp.params,
-                self._test,
-                coefs,
-                selected_coefs_idxs,
-                self._data_batch_ratio,
-                scales=train_xy.scales,
-                min_energy=train_xy.min_energy,
-                verbose=self._verbose,
-            )
-            rmse_test = self._polymlp.compute_rmse(coefs_sec, test_xy)
-            test_xy.clear_data()
+        self._best_model = self._polymlp.get_best_model(
+            coefs_sec,
+            train_xy.scales,
+            rmse_train,
+            rmse_test,
+            train_xy.cumulative_n_features,
+        )
+        self._all_models = self._polymlp.get_all_models(
+            coefs_sec,
+            train_xy.scales,
+            rmse_train,
+            rmse_test,
+            train_xy.cumulative_n_features,
+        )
 
-            if self._verbose:
-                self._polymlp.print_model_selection_log(rmse_train, rmse_test)
+        self._coefs[self._selected_coefs_idxs] = (
+            self._best_model.coeffs / self._best_model.scales
+        )
 
-            self._best_model = self._polymlp.get_best_model(
-                coefs_sec,
-                train_xy.scales,
-                rmse_train,
-                rmse_test,
-                train_xy.cumulative_n_features,
-            )
-            self._all_models = self._polymlp.get_all_models(
-                coefs_sec,
-                train_xy.scales,
-                rmse_train,
-                rmse_test,
-                train_xy.cumulative_n_features,
-            )
-
-            coefs[selected_coefs_idxs] = (
-                self._best_model.coeffs / self._best_model.scales
-            )
-
-        self._best_model = PolymlpDataMLP(
-            coeffs=coefs,
-            scales=np.ones(len(coefs)),
-            rmse_train=None,
-            rmse_test=None,
-            alpha=None,
+        self._mlp_model = PolymlpDataMLP(
+            coeffs=self._coefs,
+            scales=np.ones(len(self._coefs)),
+            rmse_train=rmse_train,
+            rmse_test=rmse_test,
+            alpha=self._best_model.alpha,
             params=self._polymlp.params,
         )
         return self
