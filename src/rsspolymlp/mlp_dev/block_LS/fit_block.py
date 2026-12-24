@@ -60,9 +60,9 @@ class PolymlpFitBlock(PolymlpFitBase):
         params: PolymlpParams,
         train: DatasetList,
         test: DatasetList,
-        coeff_batch: int = 1000,
-        data_batch_ratio: float = 0.01,
-        max_iteration: int = 100,
+        coeff_batch: int = 5000,
+        data_batch_ratio: float = 0.1,
+        max_iteration: int = 10,
         verbose: bool = False,
     ):
         """Init method.
@@ -85,11 +85,14 @@ class PolymlpFitBlock(PolymlpFitBase):
         """Estimate MLP coefficients."""
         n_features = self._polymlp.n_features
         coefs = np.zeros(n_features)
-
+        random_indices = np.random.permutation(n_features)
+        n_batches = (n_features + self._coeff_batch - 1) // self._coeff_batch
         for i in range(self._max_iteration):
-            selected_coefs_idxs = np.random.choice(
-                n_features, size=self._coeff_batch, replace=False
-            )
+            batch_idx = i % n_batches
+            start = batch_idx * self._coeff_batch
+            end = min(start + self._coeff_batch, n_features)
+
+            selected_coefs_idxs = sorted(random_indices[start:end])
 
             train_xy = calc_xtx_xty(
                 self._polymlp.params,
@@ -142,11 +145,13 @@ class PolymlpFitBlock(PolymlpFitBase):
                 train_xy.cumulative_n_features,
             )
 
-            coefs[selected_coefs_idxs] = self._best_model.coeffs
+            coefs[selected_coefs_idxs] = (
+                self._best_model.coeffs / self._best_model.scales
+            )
 
-        self.best_model = PolymlpDataMLP(
+        self._best_model = PolymlpDataMLP(
             coeffs=coefs,
-            scales=None,
+            scales=np.ones(len(coefs)),
             rmse_train=None,
             rmse_test=None,
             alpha=None,

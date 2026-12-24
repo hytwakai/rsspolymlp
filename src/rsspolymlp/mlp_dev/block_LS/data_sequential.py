@@ -52,26 +52,32 @@ def calc_xtx_xty(
             print("----- Dataset:", data.name, "-----", flush=True)
         data.sort_dft()
         n_str = len(data.structures)
-        batch_size = max(1, int(n_str * data_batch_ratio))
-        begin_batch, end_batch = _get_batch_slice(n_str, batch_size)
+        batch_size_max = max(1, int(n_str * data_batch_ratio))
+        _batch_size = min(batch_size_max, 40)
+        begin_batch, end_batch = _get_batch_slice(n_str, _batch_size)
 
-        i_batch = np.random.randint(len(begin_batch))
-        begin, end = begin_batch[i_batch], end_batch[i_batch]
-        if verbose:
-            print(f"Structures: {begin} - {end}", flush=True)
+        n_batch = 0
+        _iter = 0
+        random_indices = np.random.permutation(len(begin_batch))
+        while batch_size_max > n_batch:
+            i_batch = random_indices[_iter]
+            begin, end = begin_batch[i_batch], end_batch[i_batch]
+            if verbose:
+                print(f"Structures: {begin} - {end}", flush=True)
 
-        sliced_data = data.slice_dft(begin, end)
-        data_xy = _compute_products_single_batch(
-            data_xy,
-            coefs,
-            selected_coefs_idxs,
-            params,
-            sliced_data,
-            scales=scales,
-            min_energy=min_energy,
-            n_features_threshold=n_features_threshold,
-            verbose=verbose,
-        )
+            sliced_data = data.slice_dft(begin, end)
+            data_xy = _compute_products_single_batch(
+                data_xy,
+                coefs,
+                selected_coefs_idxs,
+                params,
+                sliced_data,
+                scales=scales,
+                min_energy=min_energy,
+                n_features_threshold=n_features_threshold,
+            )
+            n_batch += end - begin
+            _iter += 1
 
     if n_features > n_features_threshold:
         data_xy.xtx = symmetrize_xtx(data_xy.xtx)

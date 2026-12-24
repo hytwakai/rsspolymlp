@@ -1,5 +1,3 @@
-from typing import Optional
-
 import numpy as np
 
 from pypolymlp.mlp_dev.pypolymlp import Pypolymlp
