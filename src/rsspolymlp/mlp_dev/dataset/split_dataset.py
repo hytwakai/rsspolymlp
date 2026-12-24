@@ -138,10 +138,14 @@ def split_dataset(
     dft_dict_array = parse_vasp_results(elements=elements, vasprun_paths=vasprun_paths)
 
     if vasprun_emin is None:
-        for data in dft_dict_array:
-            _filtering_vasprun(
-                data["input_path"], data["energy"], data["force"], data["stress"]
-            )
+        for _, data in dft_dict_array.items():
+            for idx, vasprun_path in enumerate(data["input_path"]):
+                _filtering_vasprun(
+                    vasprun_path,
+                    data["energy"][idx],
+                    data["force"][idx],
+                    data["stress"][idx],
+                )
     else:
         ch_analyzer = ConvexHullAnalyzer(elements=elements)
         ch_analyzer.parse_results(input_paths=vasprun_emin, parse_vasp=True)
