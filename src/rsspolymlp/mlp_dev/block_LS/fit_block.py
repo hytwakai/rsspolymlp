@@ -8,6 +8,7 @@ from pypolymlp.core.dataset import DatasetList
 from pypolymlp.core.params import PolymlpParams
 from pypolymlp.mlp_dev.core.api_mlpdev import PolymlpDevCore
 from pypolymlp.mlp_dev.core.dataclass import PolymlpDataMLP
+from pypolymlp.mlp_dev.core.features import compute_features
 from pypolymlp.mlp_dev.fit.solvers_standard import solver_ridge
 from rsspolymlp.mlp_dev.block_LS.data_sequential import calc_xtx_xty
 
@@ -140,6 +141,9 @@ class PolymlpFitBlock(PolymlpFitBase):
             self._best_model.coeffs / self._best_model.scales
         )
 
+        features = compute_features(
+            self._polymlp.params, datasets=self._train[0].slice_dft(0, 1)
+        )
         self._mlp_model = PolymlpDataMLP(
             coeffs=self._coefs,
             scales=np.ones(len(self._coefs)),
@@ -147,5 +151,6 @@ class PolymlpFitBlock(PolymlpFitBase):
             rmse_test=rmse_test,
             alpha=self._best_model.alpha,
             params=self._polymlp.params,
+            cumulative_n_features=features.cumulative_n_features,
         )
         return self

@@ -1,11 +1,13 @@
 """Command lines for developing polynomial MLP from file using online algorithm."""
 
 import argparse
+import glob
 import os
 import shutil
 import signal
 import time
 
+import yaml
 import numpy as np
 
 from pypolymlp.core.utils import print_credit
@@ -63,7 +65,7 @@ def run():
     coefs = np.zeros(n_features)
 
     if args.coeff_batch is None:
-        coeff_batch = np.ceil(n_features / 10)
+        coeff_batch = int(np.ceil(n_features / 10))
     else:
         coeff_batch = args.coeff_batch
     n_batches = (n_features + coeff_batch - 1) // coeff_batch
@@ -73,18 +75,30 @@ def run():
     else:
         random_indices = np.random.permutation(n_features)
 
+    with open("polymlp_params.yaml", "r") as f:
+        data = yaml.safe_load(f)
+    target_ids = [
+        feature["id"]
+        for feature in data["features"]
+        if len(set(feature["atomtype_pair_ids"])) == 1
+    ]
+    print(len(target_ids))
+
     t1 = time.time()
     for i in range(args.max_iter):
-        if i >= n_batches and not args.no_random:
-            random_indices = np.random.permutation(n_features)
-            start = 0
-            end = coeff_batch
-        else:
-            batch_idx = i % n_batches
-            start = batch_idx * coeff_batch
-            end = min(start + coeff_batch, n_features)
+        if i > 0:
+            if i > n_batches and not args.no_random:
+                random_indices = np.random.permutation(n_features)
+                start = 0
+                end = coeff_batch
+            else:
+                batch_idx = i % n_batches
+                start = int(batch_idx * coeff_batch)
+                end = int(min(start + coeff_batch, n_features))
 
-        selected_coefs_idxs = sorted(random_indices[start:end])
+            selected_coefs_idxs = sorted(random_indices[start:end])
+        else:
+            selected_coefs_idxs = target_ids
 
         polymlp.fit_block(
             coefs=coefs,
@@ -100,7 +114,8 @@ def run():
 
         os.makedirs(f"iter_{i + 1}", exist_ok=True)
         shutil.copy("polymlp_error.yaml", f"iter_{i + 1}")
-        shutil.copy("polymlp.yaml", f"iter_{i + 1}")
+        for file_name in glob.glob("polymlp.yaml*"):
+            shutil.copy(file_name, f"iter_{i + 1}")
         shutil.copytree("predictions", f"iter_{i + 1}/predictions", dirs_exist_ok=True)
 
         if verbose:
