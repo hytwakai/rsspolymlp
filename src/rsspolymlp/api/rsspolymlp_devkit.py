@@ -6,11 +6,9 @@ from typing import Optional
 import numpy as np
 from joblib import Parallel, delayed
 
-from pypolymlp.postproc.count_time import PolymlpCost
 from rsspolymlp.mlp_dev.dataset.compress_vasprun import check_convergence, compress
-from rsspolymlp.mlp_dev.dataset.split_dataset import split_dataset, split_train_test
 from rsspolymlp.mlp_dev.dataset.gen_mlp_dataset import gen_mlp_data
-from rsspolymlp.mlp_dev.estimate_cost import make_polymlp_yaml
+from rsspolymlp.mlp_dev.dataset.split_dataset import split_dataset, split_train_test
 from rsspolymlp.mlp_dev.pareto_opt_mlp import pareto_front, parse_mlp_property
 from rsspolymlp.mlp_dev.polymlp_dev import prepare_polymlp_input_file
 
@@ -45,23 +43,6 @@ def polymlp_dev(
     input_files = sorted(glob.glob("polymlp*.in"))
     cmd = ["pypolymlp", "-i"] + input_files
     subprocess.run(cmd, check=True)
-
-
-def estimate_cost(mlp_paths: str, param_input: bool = False):
-    cwd_dir = os.getcwd()
-
-    for _path in mlp_paths:
-        if param_input:
-            pot_path = make_polymlp_yaml()
-        else:
-            pot_path = "./polymlp.yaml*"
-
-        os.chdir(_path)
-        pot = glob.glob(pot_path)
-
-        PolymlpCost(pot=pot).run(n_calc=10)
-
-        os.chdir(cwd_dir)
 
 
 def pareto_opt_mlp(

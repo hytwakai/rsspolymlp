@@ -42,12 +42,12 @@ elif model_type == str(3):
     )
 elif model_type == str(4):
     polymlp.set_params(
-        cutoffs=(6.0, 7.0, 8.0, 10.0),
-        nums_gaussians=(6, 8, 10),
+        cutoffs=(7.0, 8.0, 10.0),
+        nums_gaussians=(6, 8),
         model_types=(4),
         maxps=(2,),
         gtinv=True,
-        gtinv_order_ub=4,
+        gtinv_order_ub=3,
         gtinv_maxl_ub=(6, 2, 1, 1, 1),
         gtinv_maxl_int=(1, 1, 1, 1, 1),
     )

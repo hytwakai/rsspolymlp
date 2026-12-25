@@ -2,11 +2,10 @@ import argparse
 
 from rsspolymlp.api.rsspolymlp_devkit import (
     compress_vasprun,
-    split_dft_dataset,
-    estimate_cost,
     mlp_dataset,
     pareto_opt_mlp,
     polymlp_dev,
+    split_dft_dataset,
 )
 
 
@@ -16,11 +15,6 @@ def run():
         "--mlp_dev",
         action="store_true",
         help="Mode: Polymomial MLP development",
-    )
-    parser.add_argument(
-        "--calc_cost",
-        action="store_true",
-        help="Mode: Estimation of polymomial MLP cost",
     )
     parser.add_argument(
         "--pareto_opt",
@@ -126,13 +120,6 @@ def run():
             "  --compress_data : Contains a vasprun.xml file\n"
             "  --split_data : Contains vasprun.xml files\n"
         ),
-    )
-
-    # --calc_cost mode
-    parser.add_argument(
-        "--param_input",
-        action="store_true",
-        help="",
     )
 
     # --pareto_opt mode
@@ -277,12 +264,6 @@ def run():
             include_f_exlarge=not args.exclude_f_exlarge,
             include_s_large=args.include_s_large,
             alpha_param=args.alpha_param,
-        )
-
-    if args.calc_cost:
-        estimate_cost(
-            mlp_paths=args.paths,
-            param_input=args.param_input,
         )
 
     if args.pareto_opt:

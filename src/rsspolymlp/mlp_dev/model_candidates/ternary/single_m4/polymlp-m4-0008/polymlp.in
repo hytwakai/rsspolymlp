@@ -1,5 +1,5 @@
 feature_type gtinv
-cutoff 6.0
+cutoff 7.0
 n_gaussians 6
 model_type 4
 max_p 2

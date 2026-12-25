@@ -52,16 +52,6 @@ rsspolymlp-devkit --pareto_opt --paths ./polymlp-* --rmse_path test/f_small
 * `--error_path`: Path to the YAML file containing RMSE values (default: `polymlp_error.yaml`)
 * `--rmse_path`: Subset of the dataset used to compute energy RMSE (e.g., `test/f_small`)
 
-## Cost estimation
-
-Estimates the computational cost (e.g., training or inference time) for each MLP model.
-
-```bash
-rsspolymlp-devkit --calc_cost --paths ./polymlp-*
-```
-
-Use `--param_input` to read cost estimates from `polymlp.in` files instead of `polymlp.yaml` files.
-
 ## Compressing DFT data
 
 Compresses `vasprun.xml` files and checks whether each VASP calculation has converged.

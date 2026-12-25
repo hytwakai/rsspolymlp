@@ -27,19 +27,19 @@ def run():
     parser.add_argument(
         "--coeff_batch",
         type=int,
-        default=5000,
+        default=None,
         help="",
     )
     parser.add_argument(
         "--data_batch_ratio",
         type=float,
-        default=0.1,
+        default=1.0,
         help="",
     )
     parser.add_argument(
         "--max_iter",
         type=int,
-        default=10,
+        default=30,
         help="",
     )
     parser.add_argument(
@@ -61,17 +61,28 @@ def run():
 
     n_features = polymlp.n_features
     coefs = np.zeros(n_features)
+
+    if args.coeff_batch is None:
+        coeff_batch = np.ceil(n_features / 10)
+    else:
+        coeff_batch = args.coeff_batch
+    n_batches = (n_features + coeff_batch - 1) // coeff_batch
+
     if args.no_random:
         random_indices = np.arange(n_features)
     else:
         random_indices = np.random.permutation(n_features)
-    n_batches = (n_features + args.coeff_batch - 1) // args.coeff_batch
 
     t1 = time.time()
     for i in range(args.max_iter):
-        batch_idx = i % n_batches
-        start = batch_idx * args.coeff_batch
-        end = min(start + args.coeff_batch, n_features)
+        if i >= n_batches and not args.no_random:
+            random_indices = np.random.permutation(n_features)
+            start = 0
+            end = coeff_batch
+        else:
+            batch_idx = i % n_batches
+            start = batch_idx * coeff_batch
+            end = min(start + coeff_batch, n_features)
 
         selected_coefs_idxs = sorted(random_indices[start:end])
 
